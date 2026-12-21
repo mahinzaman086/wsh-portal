@@ -1,50 +1,111 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GH GUNG HUI AIR CON - WSH Portal</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-body{font-family:Arial;background:#f1f5f9;margin:0;padding:20px}
-.box{max-width:400px;margin:50px auto;background:white;padding:25px;border-radius:12px}
-h2{text-align:center;color:#12345a}
-input,button{width:100%;padding:13px;margin:9px 0;box-sizing:border-box}
-button{background:#12345a;color:white;border:0;border-radius:6px}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef2f7;
+  padding: 20px;
+}
+.box {
+  max-width: 400px;
+  margin: 65px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 3px 15px #0002;
+}
+h2 { text-align: center; color: #12345a; }
+h3 { text-align: center; }
+input, button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 6px;
+  font-size: 16px;
+}
+input { border: 1px solid #ccc; }
+button {
+  border: none;
+  background: #12345a;
+  color: white;
+  font-weight: bold;
+}
+#message {
+  text-align: center;
+  overflow-wrap: anywhere;
+  margin-top: 15px;
+}
 </style>
 </head>
+
 <body>
 <div class="box">
-<h2>GH GUNG HUI AIR CON</h2>
-<h3>WSH Admin Login</h3>
-<input type="email" placeholder="Admin Email">
-<input type="password" placeholder="Password">
-<button onclick="loginAdmin()">Login</button>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const SUPABASE_URL = https://rtpolbwqjvbhsrpaedne.supabase.com;
-const SUPABASE_KEY = sb_publishable_stMC87s9ZzL-4ejYwynoyw_35ax9zkg;
+  <h2>GH GUNG HUI AIR CON</h2>
+  <h3>WSH Admin Login</h3>
 
-const supabase = window.supabase.createClient(
+  <input id="email" type="email" placeholder="Admin Email">
+  <input id="password" type="password" placeholder="Password">
+
+  <button id="loginButton" onclick="loginAdmin()">Login</button>
+  <button id="logoutButton" onclick="logoutAdmin()" style="display:none">
+    Logout
+  </button>
+
+  <p id="message"></p>
+</div>
+
+<script>
+const SUPABASE_URL = "https://rtpolbwqjvbhsrpaedne.supabase.co";
+const SUPABASE_KEY = "sb_publishable_stMC87s9ZzL-4ejYwynoyw_35ax9zkg";
+
+const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
 async function loginAdmin() {
-  const email = document.querySelector('input[type="email"]').value;
-  const password = document.querySelector('input[type="password"]').value;
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if (error) {
-    alert("Login failed: " + error.message);
+  if (!email || !password) {
+    message.textContent = "Enter email and password.";
     return;
   }
 
-  alert("Admin Login Successful!");
+  message.textContent = "Logging in...";
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = "Login successful: " + data.user.email;
+  document.getElementById("loginButton").style.display = "none";
+  document.getElementById("logoutButton").style.display = "block";
 }
-</script></body>
+
+async function logoutAdmin() {
+  await db.auth.signOut();
+  document.getElementById("message").textContent = "Logged out.";
+  document.getElementById("loginButton").style.display = "block";
+  document.getElementById("logoutButton").style.display = "none";
+}
+</script>
+</body>
 </html>
