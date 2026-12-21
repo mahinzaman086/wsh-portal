@@ -1,167 +1,155 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GH GUNG HUI AIR CON - WSH Portal</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GH GUNG HUI AIR CON — WSH Portal</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
 <style>
-body{margin:0;background:#eef2f7;font-family:Arial;padding:18px}
-.box{max-width:600px;margin:30px auto;background:white;padding:22px;border-radius:12px}
-h2{color:#12345a}
-input,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box}
-button{background:#12345a;color:white;border:0;border-radius:6px}
-.card{background:#eef3f9;padding:15px;margin:12px 0;border-radius:8px}
-#dashboard{display:none}
+:root{--navy:#14263d;--blue:#1769aa;--bg:#f3f6fa;--line:#dce3eb;--green:#16834a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:#1d2937}
+header{background:var(--navy);color:white;padding:18px 16px}header h1{font-size:19px;margin:0 0 5px}header p{margin:0;color:#cbd7e5}
+main{max-width:900px;margin:18px auto;padding:0 12px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #1020300a}
+h2{font-size:18px;margin:0 0 14px}h3{font-size:16px;margin:12px 0}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{background:var(--blue);color:white;border:0;font-weight:700;cursor:pointer}button.secondary{background:#536273}button.green{background:var(--green)}button.danger{background:#a73535}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.stat{background:#edf4fb;padding:13px;border-radius:9px}.stat b{display:block;font-size:24px;margin-top:5px}
+.small{font-size:12px;color:#617080}.msg{padding:10px;border-radius:8px;background:#eef4f8;margin-top:8px;white-space:pre-wrap}.hidden{display:none}.worker{padding:10px 0;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left}
+#reader{width:100%;max-width:420px;margin:8px auto}
 </style>
 </head>
 <body>
-<div class="box">
-<h2>GH GUNG HUI AIR CON</h2>
+<header><h1>GH GUNG HUI AIR CON PTE LTD</h1><p>Workplace Safety & Health Portal</p></header>
+<main>
+<section id="login" class="card">
+<h2>Admin Login</h2>
+<input id="adminEmail" type="email" placeholder="Admin email" autocomplete="username">
+<input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password">
+<button onclick="adminLogin()">Login as Admin</button>
+<div class="small">Worker? Use Worker Attendance below.</div>
+<div id="adminMsg" class="msg hidden"></div>
+</section>
 
-<div id="login">
-<h3>Admin Login</h3>
-<input id="email" type="email" placeholder="Admin Email">
-<input id="password" type="password" placeholder="Password">
-<button onclick="loginAdmin()">Login</button>
+<section id="adminPanel" class="hidden">
+<div class="card">
+<h2>Admin Dashboard</h2><div id="welcome"></div>
+<div class="grid">
+<div class="stat">Total Workers<b id="totalWorkers">0</b></div>
+<div class="stat">Active Worksites<b id="totalSites">0</b></div>
+<div class="stat">Today Clock-ins<b id="todayCount">0</b></div>
 </div>
-
-<div id="dashboard">
-<h3>Admin Dashboard</h3>
-<p id="welcome"></p>
-<div class="card">Total Workers: <b id="workers">Loading...</b></div>
-<div class="card">Active Worksites: <b id="sites">Loading...</b></div>
-<h3>Worker List</h3>
-<div id="workerList">Loading...</div>
-<button onclick="loadDashboard()">Refresh Dashboard</button>
-<button onclick="logoutAdmin()">Logout</button>
+<button class="secondary" onclick="loadAdmin()">Refresh Dashboard</button>
+<button class="secondary" onclick="adminLogout()">Logout</button>
 </div>
-
-<p id="message"></p>
+<div class="card">
+<h2>Add Worker</h2>
+<input id="wName" placeholder="Worker full name">
+<input id="wPhone" placeholder="Phone number">
+<input id="wCode" placeholder="Employee ID">
+<input id="wPin" type="password" inputmode="numeric" maxlength="6" placeholder="Worker PIN (4–6 digits)">
+<select id="wSite"></select>
+<button class="green" onclick="addWorker()">Add Worker</button>
+<div id="addMsg" class="msg hidden"></div>
 </div>
+<div class="card"><h2>Worker List</h2><div id="workerList">Loading...</div></div>
+<div class="card"><h2>Attendance Report</h2>
+<input id="reportDate" type="date">
+<button onclick="loadReport()">Load Report</button>
+<div id="reportBox"></div>
+</div>
+</section>
 
+<section class="card" id="workerArea">
+<h2>Worker Attendance</h2>
+<input id="workerPhone" placeholder="Phone number" inputmode="tel">
+<input id="workerPin" type="password" placeholder="PIN" inputmode="numeric" maxlength="6">
+<button onclick="workerLogin()">Worker Login</button>
+<div id="workerMsg" class="msg hidden"></div>
+<div id="workerPanel" class="hidden">
+<h3 id="workerWelcome"></h3>
+<p class="small">Scan the worksite QR code, or enter its worksite ID.</p>
+<div id="reader"></div>
+<input id="siteQr" placeholder="Worksite QR value / worksite ID">
+<button class="secondary" onclick="startScanner()">Scan Worksite QR</button>
+<button class="green" onclick="clockAction('IN')">Clock In</button>
+<button onclick="clockAction('OUT')">Clock Out</button>
+<button class="secondary" onclick="workerLogout()">Worker Logout</button>
+<div id="clockMsg" class="msg hidden"></div>
+</div>
+</section>
+<p class="small">Free-plan starter portal. Use a unique PIN for each worker. Keep admin credentials private.</p>
+</main>
 <script>
-const db = window.supabase.createClient(
-"https://rtpolbwqjvbhsrpaedne.supabase.co",
-"sb_publishable_stMC87s9ZzL-4ejYwynoyw_35ax9zkg"
-);
-
+const SUPABASE_URL = "https://rtpolbwqjvbhsrpaedne.supabase.co";
+const SUPABASE_KEY = "sb_publishable_stMC87s9ZzL-4ejYwynoyw_35ax9zkg";
 const COMPANY_ID = "c021c723-d999-4629-abdb-97a2f1d20c84";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let adminUser=null, workerSession=null, scanner=null, sites=[];
 
-async function loginAdmin(){
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-const message=document.getElementById("message");
-message.textContent="Logging in...";
-const {data,error}=await db.auth.signInWithPassword({email,password});
-if(error){message.textContent=error.message;return;}
-showDashboard(data.user);
+function msg(id,s){const e=document.getElementById(id);e.textContent=s;e.classList.remove('hidden')}
+function hide(id){document.getElementById(id).classList.add('hidden')}
+async function adminLogin(){
+ const email=document.getElementById('adminEmail').value.trim(), password=document.getElementById('adminPassword').value;
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error)return msg('adminMsg',error.message);
+ adminUser=data.user;document.getElementById('login').classList.add('hidden');
+ document.getElementById('adminPanel').classList.remove('hidden');document.getElementById('welcome').textContent='Welcome: '+adminUser.email;
+ await loadAdmin();
 }
-
-function showDashboard(user){
-document.getElementById("login").style.display="none";
-document.getElementById("dashboard").style.display="block";
-document.getElementById("welcome").textContent="Welcome: "+user.email;
-document.getElementById("message").textContent="";
-loadDashboard();
+async function adminLogout(){await db.auth.signOut();adminUser=null;document.getElementById('adminPanel').classList.add('hidden');document.getElementById('login').classList.remove('hidden')}
+async function loadAdmin(){
+ const [{data:workers,error:we},{data:ws,error:se},{data:att,error:ae}]=await Promise.all([
+  db.from('employees').select('id,full_name,phone,employee_code,active,worksite_id').eq('company_id',COMPANY_ID).order('full_name'),
+  db.from('worksites').select('id,worksite_name,active').eq('company_id',COMPANY_ID).eq('active',true),
+  db.from('attendance').select('id').eq('company_id',COMPANY_ID).gte('clock_in',new Date().toISOString().slice(0,10)+'T00:00:00')
+ ]);
+ if(we||se||ae){msg('addMsg','Dashboard read error: '+(we||se||ae).message);return}
+ sites=ws||[];document.getElementById('totalWorkers').textContent=(workers||[]).length;
+ document.getElementById('totalSites').textContent=sites.length;document.getElementById('todayCount').textContent=(att||[]).length;
+ document.getElementById('wSite').innerHTML=sites.map(s=>`<option value="${s.id}">${esc(s.worksite_name)}</option>`).join('');
+ document.getElementById('workerList').innerHTML=(workers||[]).map(w=>`<div class="worker"><b>${esc(w.full_name)}</b><br><span class="small">Code: ${esc(w.employee_code||'')} · Phone: ${esc(w.phone||'')} · ${w.active?'Active':'Inactive'}</span></div>`).join('')||'No workers added yet.';
 }
-
-async function loadDashboard(){
-const {count:workerCount,error:workerError}=await db
-.from("employees").select("*",{count:"exact",head:true})
-.eq("company_id",COMPANY_ID).eq("active",true);
-
-const {count:siteCount,error:siteError}=await db
-.from("worksites").select("*",{count:"exact",head:true})
-.eq("company_id",COMPANY_ID).eq("active",true);
-
-document.getElementById("workers").textContent=
-workerError ? workerError.message : (workerCount ?? 0);
-
-document.getElementById("sites").textContent=
-siteError ? siteError.message : (siteCount ?? 0);
-
-const {data,error}=await db
-.from("employees")
-.select("full_name,employee_code,phone")
-.eq("company_id",COMPANY_ID)
-.limit(30);
-
-document.getElementById("workerList").innerHTML=error
-? "Worker list error: "+error.message
-: (data.length ? data.map(w=>
-`<div class="card"><b>${safe(w.full_name)}</b><br>
-Code: ${safe(w.employee_code)}<br>
-Phone: ${safe(w.phone)}</div>`).join("")
-: "No workers added yet.");
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function addWorker(){
+ const full_name=document.getElementById('wName').value.trim(),phone=document.getElementById('wPhone').value.trim(),employee_code=document.getElementById('wCode').value.trim(),pin=document.getElementById('wPin').value.trim(),worksite_id=document.getElementById('wSite').value;
+ if(!full_name||!phone||!employee_code||!/^\d{4,6}$/.test(pin)||!worksite_id)return msg('addMsg','Fill every field. PIN must be 4–6 digits.');
+ const {error}=await db.rpc('admin_add_worker',{p_company_id:COMPANY_ID,p_full_name:full_name,p_phone:phone,p_employee_code:employee_code,p_pin:pin,p_worksite_id:worksite_id});
+ if(error)return msg('addMsg','Could not add worker: '+error.message);
+ msg('addMsg','Worker added successfully. Give the PIN privately to the worker.');
+ ['wName','wPhone','wCode','wPin'].forEach(id=>document.getElementById(id).value='');await loadAdmin();
 }
-
-function safe(value){
-return String(value ?? "-").replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
+async function loadReport(){
+ const date=document.getElementById('reportDate').value;if(!date)return;
+ const {data,error}=await db.from('attendance').select('employee_name,employee_code,worksite_name,clock_in,clock_out,paid_minutes').eq('company_id',COMPANY_ID).gte('clock_in',date+'T00:00:00').lt('clock_in',date+'T23:59:59').order('clock_in');
+ if(error){document.getElementById('reportBox').textContent=error.message;return}
+ document.getElementById('reportBox').innerHTML='<table><tr><th>Worker</th><th>Worksite</th><th>In</th><th>Out</th><th>Paid mins</th></tr>'+data.map(x=>`<tr><td>${esc(x.employee_name)} (${esc(x.employee_code)})</td><td>${esc(x.worksite_name)}</td><td>${new Date(x.clock_in).toLocaleTimeString()}</td><td>${x.clock_out?new Date(x.clock_out).toLocaleTimeString():'—'}</td><td>${x.paid_minutes??'—'}</td></tr>`).join('')+'</table>';
 }
-
-async function logoutAdmin(){
-await db.auth.signOut();
-document.getElementById("dashboard").style.display="none";
-document.getElementById("login").style.display="block";
-document.getElementById("message").textContent="Logged out.";
+async function workerLogin(){
+ const phone=document.getElementById('workerPhone').value.trim(),pin=document.getElementById('workerPin').value.trim();
+ const {data,error}=await db.rpc('worker_login',{p_phone:phone,p_pin:pin});
+ if(error||!data||!data.length)return msg('workerMsg',error?error.message:'Phone or PIN incorrect.');
+ workerSession=data[0];document.getElementById('workerPanel').classList.remove('hidden');
+ document.getElementById('workerWelcome').textContent='Welcome, '+workerSession.full_name;
+ msg('workerMsg','Login successful.');
 }
-
-db.auth.getSession().then(({data})=>{
-if(data.session) showDashboard(data.session.user);
-});
+function workerLogout(){workerSession=null;document.getElementById('workerPanel').classList.add('hidden');hide('clockMsg')}
+async function startScanner(){
+ if(!window.Html5Qrcode)return msg('clockMsg','QR scanner library unavailable. Enter the Worksite ID manually.');
+ try{scanner=new Html5Qrcode('reader');await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},v=>{document.getElementById('siteQr').value=v;scanner.stop();},()=>{});}
+ catch(e){msg('clockMsg','Camera unavailable. Allow camera permission or enter Worksite ID manually.')}
+}
+async function clockAction(action){
+ if(!workerSession)return msg('clockMsg','Please login first.');
+ const site=document.getElementById('siteQr').value.trim();if(!site)return msg('clockMsg','Scan or enter the worksite ID first.');
+ if(!navigator.geolocation)return msg('clockMsg','GPS is not available on this device.');
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  const {data,error}=await db.rpc('worker_clock',{p_employee_id:workerSession.employee_id,p_pin:document.getElementById('workerPin').value.trim(),p_action:action,p_worksite_id:site,p_lat:pos.coords.latitude,p_lng:pos.coords.longitude});
+  if(error)return msg('clockMsg',error.message);
+  msg('clockMsg',data||('Clock '+action+' successful.'));
+ },e=>msg('clockMsg','Please enable GPS/location permission: '+e.message),{enableHighAccuracy:true,timeout:15000});
+}
+document.getElementById('reportDate').value=new Date().toISOString().slice(0,10);
 </script>
-<
-<h2>Add New Worker</h2>
-
-<input id="workerName" placeholder="Worker Full Name">
-<br><br>
-
-<input id="workerPhone" placeholder="Phone Number">
-<br><br>
-
-<input id="workerCode" placeholder="Employee ID">
-<br><br>
-
-<button onclick="addWorker()">Add Worker</button>
-
-<p id="workerMessage"></p>
-
-<script>
-async function addWorker() {
-  const name = document.getElementById("workerName").value.trim();
-  const phone = document.getElementById("workerPhone").value.trim();
-  const code = document.getElementById("workerCode").value.trim();
-
-  const message = document.getElementById("workerMessage");
-
-  if (!name || !phone || !code) {
-    message.innerText = "Please fill all fields.";
-    return;
-  }
-
-  const { error } = await db.from("employees").insert({
-    company_id: "c021c723-d999-4629-abdb-97a2f1d20c84",
-    full_name: name,
-    phone: phone,
-    employee_code: code,
-    worksite_id: "02578fe1-f4dd-4e3b-a6d8-a53f46a5b763",
-    active: true
-  });
-
-  if (error) {
-    message.innerText = "Error: " + error.message;
-    return;
-  }
-
-  message.innerText = "Worker added successfully!";
-  document.getElementById("workerName").value = "";
-  document.getElementById("workerPhone").value = "";
-  document.getElementById("workerCode").value = "";
-}
-</script>
-  </body>
-</html>
+</body></html>
