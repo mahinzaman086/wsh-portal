@@ -20,5 +20,31 @@ button{background:#12345a;color:white;border:0;border-radius:6px}
 <input type="password" placeholder="Password">
 <button onclick="alert('Login system setup pending')">Login</button>
 </div>
-</body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = https://rtpolbwqjvbhsrpaedne.supabase.com;
+const SUPABASE_KEY = sb_publishable_stMC87s9ZzL-4ejYwynoyw_35ax9zkg;
+
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function loginAdmin() {
+  const email = document.querySelector('input[type="email"]').value;
+  const password = document.querySelector('input[type="password"]').value;
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    alert("Login failed: " + error.message);
+    return;
+  }
+
+  alert("Admin Login Successful!");
+}
+</script></body>
 </html>
