@@ -3,109 +3,116 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GH GUNG HUI AIR CON - WSH Portal</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #eef2f7;
-  padding: 20px;
-}
-.box {
-  max-width: 400px;
-  margin: 65px auto;
-  background: white;
-  padding: 25px;
-  border-radius: 12px;
-  box-shadow: 0 3px 15px #0002;
-}
-h2 { text-align: center; color: #12345a; }
-h3 { text-align: center; }
-input, button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 12px;
-  border-radius: 6px;
-  font-size: 16px;
-}
-input { border: 1px solid #ccc; }
-button {
-  border: none;
-  background: #12345a;
-  color: white;
-  font-weight: bold;
-}
-#message {
-  text-align: center;
-  overflow-wrap: anywhere;
-  margin-top: 15px;
-}
+body{margin:0;background:#eef2f7;font-family:Arial;padding:18px}
+.box{max-width:600px;margin:30px auto;background:white;padding:22px;border-radius:12px}
+h2{color:#12345a}
+input,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box}
+button{background:#12345a;color:white;border:0;border-radius:6px}
+.card{background:#eef3f9;padding:15px;margin:12px 0;border-radius:8px}
+#dashboard{display:none}
 </style>
 </head>
-
 <body>
 <div class="box">
-  <h2>GH GUNG HUI AIR CON</h2>
-  <h3>WSH Admin Login</h3>
+<h2>GH GUNG HUI AIR CON</h2>
 
-  <input id="email" type="email" placeholder="Admin Email">
-  <input id="password" type="password" placeholder="Password">
+<div id="login">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="loginAdmin()">Login</button>
+</div>
 
-  <button id="loginButton" onclick="alert('Button working')">Login</button>
-  <button id="logoutButton" onclick="logoutAdmin()" style="display:none">
-    Logout
-  </button>
+<div id="dashboard">
+<h3>Admin Dashboard</h3>
+<p id="welcome"></p>
+<div class="card">Total Workers: <b id="workers">Loading...</b></div>
+<div class="card">Active Worksites: <b id="sites">Loading...</b></div>
+<h3>Worker List</h3>
+<div id="workerList">Loading...</div>
+<button onclick="loadDashboard()">Refresh Dashboard</button>
+<button onclick="logoutAdmin()">Logout</button>
+</div>
 
-  <p id="message"></p>
+<p id="message"></p>
 </div>
 
 <script>
-const SUPABASE_URL = "https://rtpolbwqjvbhsrpaedne.supabase.co";
-const SUPABASE_KEY = "sb_publishable_stMC87s9ZzL-4ejYwynoyw_35ax9zkg";
-
 const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
+"https://rtpolbwqjvbhsrpaedne.supabase.co",
+"sb_publishable_stMC87s9ZzL-4ejYwynoyw_35ax9zkg"
 );
 
-async function loginAdmin() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const message = document.getElementById("message");
+const COMPANY_ID = "c021c723-d999-4629-abdb-97a2f1d20c84";
 
-  if (!email || !password) {
-    message.textContent = "Enter email and password.";
-    return;
-  }
-
-  message.textContent = "Logging in...";
-
-  const { data, error } = await db.auth.signInWithPassword({
-    email: email,
-    password: password
-  });
-
-  if (error) {
-    message.textContent = error.message;
-    return;
-  }
-
-  message.textContent = "Login successful: " + data.user.email;
-  document.getElementById("loginButton").style.display = "none";
-  document.getElementById("logoutButton").style.display = "block";
+async function loginAdmin(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const message=document.getElementById("message");
+message.textContent="Logging in...";
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error){message.textContent=error.message;return;}
+showDashboard(data.user);
 }
 
-async function logoutAdmin() {
-  await db.auth.signOut();
-  document.getElementById("message").textContent = "Logged out.";
-  document.getElementById("loginButton").style.display = "block";
-  document.getElementById("logoutButton").style.display = "none";
+function showDashboard(user){
+document.getElementById("login").style.display="none";
+document.getElementById("dashboard").style.display="block";
+document.getElementById("welcome").textContent="Welcome: "+user.email;
+document.getElementById("message").textContent="";
+loadDashboard();
 }
+
+async function loadDashboard(){
+const {count:workerCount,error:workerError}=await db
+.from("employees").select("*",{count:"exact",head:true})
+.eq("company_id",COMPANY_ID).eq("active",true);
+
+const {count:siteCount,error:siteError}=await db
+.from("worksites").select("*",{count:"exact",head:true})
+.eq("company_id",COMPANY_ID).eq("active",true);
+
+document.getElementById("workers").textContent=
+workerError ? workerError.message : (workerCount ?? 0);
+
+document.getElementById("sites").textContent=
+siteError ? siteError.message : (siteCount ?? 0);
+
+const {data,error}=await db
+.from("employees")
+.select("full_name,employee_code,phone")
+.eq("company_id",COMPANY_ID)
+.limit(30);
+
+document.getElementById("workerList").innerHTML=error
+? "Worker list error: "+error.message
+: (data.length ? data.map(w=>
+`<div class="card"><b>${safe(w.full_name)}</b><br>
+Code: ${safe(w.employee_code)}<br>
+Phone: ${safe(w.phone)}</div>`).join("")
+: "No workers added yet.");
+}
+
+function safe(value){
+return String(value ?? "-").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+async function logoutAdmin(){
+await db.auth.signOut();
+document.getElementById("dashboard").style.display="none";
+document.getElementById("login").style.display="block";
+document.getElementById("message").textContent="Logged out.";
+}
+
+db.auth.getSession().then(({data})=>{
+if(data.session) showDashboard(data.session.user);
+});
 </script>
 </body>
 </html>
