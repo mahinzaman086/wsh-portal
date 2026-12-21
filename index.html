@@ -114,5 +114,54 @@ db.auth.getSession().then(({data})=>{
 if(data.session) showDashboard(data.session.user);
 });
 </script>
-</body>
+<
+<h2>Add New Worker</h2>
+
+<input id="workerName" placeholder="Worker Full Name">
+<br><br>
+
+<input id="workerPhone" placeholder="Phone Number">
+<br><br>
+
+<input id="workerCode" placeholder="Employee ID">
+<br><br>
+
+<button onclick="addWorker()">Add Worker</button>
+
+<p id="workerMessage"></p>
+
+<script>
+async function addWorker() {
+  const name = document.getElementById("workerName").value.trim();
+  const phone = document.getElementById("workerPhone").value.trim();
+  const code = document.getElementById("workerCode").value.trim();
+
+  const message = document.getElementById("workerMessage");
+
+  if (!name || !phone || !code) {
+    message.innerText = "Please fill all fields.";
+    return;
+  }
+
+  const { error } = await db.from("employees").insert({
+    company_id: "c021c723-d999-4629-abdb-97a2f1d20c84",
+    full_name: name,
+    phone: phone,
+    employee_code: code,
+    worksite_id: "02578fe1-f4dd-4e3b-a6d8-a53f46a5b763",
+    active: true
+  });
+
+  if (error) {
+    message.innerText = "Error: " + error.message;
+    return;
+  }
+
+  message.innerText = "Worker added successfully!";
+  document.getElementById("workerName").value = "";
+  document.getElementById("workerPhone").value = "";
+  document.getElementById("workerCode").value = "";
+}
+</script>
+  </body>
 </html>
